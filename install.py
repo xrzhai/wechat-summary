@@ -92,19 +92,19 @@ EXPECTED_COMMANDS = ('sessions', 'history', 'export', 'stats')
 
 
 def probe_cli(cli: str, cli_path: str = None):
-    """Return (path or None, set of expected read-only commands the binary exposes)."""
+    """Return (path or None, set of expected read-only commands, whether --help ran)."""
     exe = cli_path or shutil.which(cli)
     if not exe or not Path(exe).is_file():
-        return None, set()
+        return None, set(), False
     try:
         result = subprocess.run([exe, '--help'], capture_output=True, text=True, timeout=30)
     except (OSError, subprocess.SubprocessError):
-        return exe, set()
+        return exe, set(), False
     if result.returncode != 0:
-        return exe, set()
+        return exe, set(), False
     text = (result.stdout or '') + (result.stderr or '')
     found = {name for name in EXPECTED_COMMANDS if re.search(r'(?m)^\s+' + name + r'\b', text)}
-    return exe, found
+    return exe, found, True
 
 
 def main() -> int:
@@ -146,10 +146,14 @@ def main() -> int:
         print('  没有装成任何位置；上面的报错说明了原因。')
 
     print('检查上游数据层：')
-    exe, found = probe_cli(args.cli_name, args.cli_path)
+    exe, found, ran = probe_cli(args.cli_name, args.cli_path)
     if exe and len(found) == len(EXPECTED_COMMANDS):
         print(f'  ✓ 已找到 {args.cli_name}（{exe}），读库命令齐全。')
         print(f'    首次使用先初始化："{exe}" init')
+    elif exe and not ran:
+        print(f'  ! 找到的 {args.cli_name}（{exe}）跑不起来：--help 没有正常返回。')
+        print('    多半是安装损坏，不是装错了包。常见原因：虚拟环境是 editable 安装，指向的源码目录搬过家。')
+        print('    先把它修好（重新安装，或改用官方 npm 包），再重跑本脚本。')
     elif exe:
         print(f'  ! 找到的 {args.cli_name}（{exe}）缺少读库命令：'
               f'{"、".join(sorted(set(EXPECTED_COMMANDS) - found)) or "全部"}')
