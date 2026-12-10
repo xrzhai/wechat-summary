@@ -15,7 +15,16 @@
 ```bash
 git clone https://github.com/xrzhai/wechat-summary.git
 cd wechat-summary
-python3 install.py
+python3 install.py        # macOS / Linux
+# Windows 用：python install.py
+```
+
+Windows 上通常没有 `python3`（只有 `python`，或者 `python3` 会打开 Microsoft Store），所以 Windows 用 `python install.py`。
+
+如果 `wechat-cli` 装在虚拟环境里、不在 PATH，install.py 会找不到它，这时把路径告诉它：
+
+```bash
+python install.py --cli-path "/path/to/wechat-cli.exe"
 ```
 
 `install.py` 只做两件事：
@@ -26,7 +35,7 @@ python3 install.py
    - pi `~/.pi/agent/skills`
    - DeepSeek Harness `~/.dsh/skills`
 
-   默认优先建符号链接（仓库更新后立刻生效），没有权限就自动改成复制。想强制复制或强制链接用 `--copy` / `--link`；想装到别的目录用 `--dir <路径>`；不想自动检测就加 `--no-detect`。
+   默认优先建符号链接（仓库更新后立刻生效），没有权限就自动改成复制。Windows 上通常没有权限建链接，会自动改成复制；复制之后仓库更新不会自动同步，要重跑一次 `install.py`。想强制复制或强制链接用 `--copy` / `--link`；想装到别的目录用 `--dir <路径>`；不想自动检测就加 `--no-detect`。
 2. 检查上游 `wechat-cli` 装没装，并核对它的命令列表。没装只**打印**安装命令，不会替你装到全局。
 
 安装过程不读取、不复制、不上传任何微信数据。
@@ -49,6 +58,8 @@ wechat-cli sessions --limit 1         # 能列出会话即初始化成功
 ```
 
 关于 `pip install wechat-cli`：**先核对再装**。PyPI 上这个名字目前指向另一个同名项目（ISC 许可，做本地 API / 原生客户端，命令是 `setup/start/chats/messages`），没有本 skill 依赖的 `sessions/history/export/stats`。`install.py` 检测到这种不匹配时会直接提示改用 npm 包。
+
+已经装过、但 `wechat-cli --help` 返回非 0 且没有任何输出：多半是虚拟环境里的 editable 安装指向的旧路径失效（仓库搬过家），不是装错了包。进它的源码目录重新 `pip install -e .` 即可。`install.py` 遇到这种情况会直接说「跑不起来」，不会误报成装错了包。
 
 `init` 会动到微信的本地密钥与数据库副本，所以留给你自己执行，agent 不会代跑。上游说明其支持 macOS / Windows / Linux，但版本兼容性由上游决定；以 `--help` 和 `init` 是否成功为准。
 
@@ -169,7 +180,7 @@ py -3 -m unittest discover -s tests -q
 ```
 
 - 报告不要写到 `G:` 盘（生成器保留这条规则），也不要用网络共享路径。
-- 符号链接在 Windows 上常需要开发者模式或管理员权限；`install.py` 失败会自动退回复制，也可以直接 `--copy`。
+- 符号链接在 Windows 上常需要开发者模式或管理员权限；`install.py` 失败会自动退回复制，也可以直接 `--copy`。复制之后仓库更新不会自动同步，要重跑一次 `python install.py`。
 
 ## 上游、许可与出处
 

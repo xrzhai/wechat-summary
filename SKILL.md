@@ -27,6 +27,7 @@ wechat-cli sessions --limit 1   # 能列出会话才说明初始化成功
 ```
 
 - `wechat-cli` 不在 PATH（比如装在某个虚拟环境里）：找到它的完整路径，后面所有命令里的 `wechat-cli` 都用这个路径代替；`install.py --cli-path <完整路径>` 可以让安装检查也用它。
+- `wechat-cli --help` 返回非 0 且没有任何输出：多半是虚拟环境里的 editable 安装指向的旧路径失效（仓库搬过家），不是装错了包。让用户进它的源码目录重新 `pip install -e .`。
 - 没装：给用户两条命令自行选，**不要替用户全局安装**：
   - `npm install -g @canghe_ai/wechat-cli`（官方 0.2.4，Apache-2.0，macOS arm64 有预编译，另有 Linux / Windows 平台包）
   - `pip install wechat-cli` —— **先核对**：PyPI 上这个包目前是另一个同名项目（ISC 许可，做本地 API / 原生客户端），没有 `sessions/history/export/stats`。只有命令列表对得上才继续。
