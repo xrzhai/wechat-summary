@@ -13,7 +13,7 @@
 前置：Python 3.10+（本仓库只用标准库）。数据层另需 Node.js ≥ 14（推荐）或 Python。
 
 ```bash
-git clone <这个仓库的地址> wechat-summary
+git clone https://github.com/xrzhai/wechat-summary.git
 cd wechat-summary
 python3 install.py
 ```
