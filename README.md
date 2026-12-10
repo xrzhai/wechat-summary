@@ -110,9 +110,17 @@ agent：已完成 → /Users/你/Documents/wechat-summary/三楼自习室-2026-0
 | | 双人月报（`is_group: false`） | 群聊月报（`is_group: true`） |
 |---|---|---|
 | 概览 | 总消息 / 单日峰值 / 日均 / 连续天数 | 总消息 / 发言人 / 活跃天数 / 单日峰值 |
-| 图表 | 聊天热力图（可带历史上下文）+ 昼夜心电图（双方曲线） | 全年热力图（颜色只落在报告期）+ 群内时段分布 |
-| 内容 | 聊天洞察（发言比、引用回复、深夜消息…）、选定关键词、高峰日、本月解读 | 参与人（发言条数 + 占比）、话题板块、待办与结论、值得回看的原话 |
-| 不套用的指标 | — | 不写「对方 : 我」、引用回复比等双人指标 |
+| 图表 | 聊天热力图（可带历史上下文）+ 昼夜心电图（双方曲线） | 每日消息量柱状图（Top5 高峰日加深）+ 热力图 + 群内时段分布 |
+| 内容 | 聊天洞察（发言比、引用回复、深夜消息…）、选定关键词、高峰日、本月解读 | 参与人（前 10 名 + 「其他 N 人」）、话题、共识与分歧（左右两栏）、待办与结论、值得回看的原话 |
+| 群聊指标 | — | 参与率（发言人数 / 群成员数，需 `--member-count`）、发言集中度（前 5 名占全部消息） |
+| 不套用的指标 | — | 不写「对方 : 我」、引用回复比等双人指标；没有关键词词频卡 |
+
+几个和以前不一样的地方：
+
+- **热力图范围**：群聊热力图在覆盖范围不超过 6 周时只铺所在周（周一到周日，格子里写日期），超过 6 周才按自然年铺开；带 `--ctx` 时按上下文范围算。双人热力图不变。
+- **关键词**：群聊不再有「选定关键词命中」那块（话题由 notes 的 `<h3>` 分节驱动）；双人的关键词卡片只有传了 `--keywords` 才显示，不再套用写死的词表。
+- **人名**：群聊可以用 `--rename` 把导出里的备注名映射成群昵称（报告可能外发，备注是本地私人信息）；没给时命令行会提醒。
+- **notes 约定**：`<mark>` 重点高亮、`<h3>标签｜标题</h3>` 话题标签、整段 `<strong>` 的一句话结论、`主要发言人：甲、乙` 的 chip 行、`共识…` / `分歧…` 开头的分节进对照卡。详见 [`SKILL.md`](SKILL.md) 第 3 节。
 
 三套风格由 `--style` 选，都是单文件内联 CSS，手机上能看、有 `@media print`：
 
@@ -122,7 +130,7 @@ agent：已完成 → /Users/你/Documents/wechat-summary/三楼自习室-2026-0
 | `ink` | 夜读深色：深底浅字、青蓝强调。适合屏幕阅读；打印时自动切换成浅色图表 |
 | `paper` | 暖纸杂志：米色底、衬线字体、赭石/橄榄配色、细描线。适合打印和分享 |
 
-群聊的 notes 用固定 `<h3>` 关键词分节（话题 / 待办 / 结论 / 原话），渲染器会把它们放进对应卡片；没写原话时会自动挑几条长消息作为「未经解读的候选」。
+高亮、标签、chip、结论行在三套风格下各用各的配色参数（`mark` 底色、强调色、浅底色），打印时高亮和色块会保留底色。
 
 ## 自己跑渲染（不经过对话也行）
 
@@ -132,21 +140,27 @@ python3 scripts/report_gen.py examples/couple-export.json "九月 · 两个人�
   --notes examples/couple-notes.html --keywords examples/couple-keywords.json \
   --ctx examples/couple-context.json --me 我 --style default
 
-# 群聊
+# 群聊（小群）
 python3 scripts/report_gen.py examples/group-export.json "三楼自习室" ~/Documents/wechat-summary/group-paper.html \
-  --notes examples/group-notes.html --keywords examples/group-keywords.json --me 我 --style paper
+  --notes examples/group-notes.html --me 我 --style paper
+
+# 群聊（大群）：备注 → 群昵称映射 + 群成员数
+python3 scripts/report_gen.py examples/biggroup-export.json "松果理财小组" ~/Documents/wechat-summary/biggroup-ink.html \
+  --notes examples/biggroup-notes.html --rename examples/biggroup-rename.json \
+  --member-count 96 --style ink
 ```
 
-常用参数：`--style`、`--notes`、`--keywords`、`--me`、`--start/--end`、`--ctx`（历史上下文）、`--stats`（同口径核对）、`--label 日期=已核实事件`。
+常用参数：`--style`、`--notes`、`--me`、`--start/--end`、`--ctx`（历史上下文）、`--stats`（同口径核对）、`--label 日期=已核实事件`、`--keywords`（只对双人有效，不传就不显示关键词卡片）、`--rename`（导出里的名字 → 显示名）、`--member-count`（群成员数，算参与率）。
 
 输出必须是 `.html` 单文件，且**不能写进源码目录、Git 工作树、OneDrive 等同步盘、网络共享、Windows G: 盘**——生成器会直接拒绝并说明原因。请用仓库外的本地目录，例如 `~/Documents/wechat-summary/`。
 
-`examples/out/` 里是已经渲染好的 6 份虚构样例（直接双击打开）：
+`examples/out/` 里是已经渲染好的 9 份虚构样例（直接双击打开）：
 
 - `examples/out/couple-default.html` / `couple-ink.html` / `couple-paper.html`
 - `examples/out/group-default.html` / `group-ink.html` / `group-paper.html`
+- `examples/out/biggroup-default.html` / `biggroup-ink.html` / `biggroup-paper.html`（60 人、10 天、三千多条的大群，含拍一拍、系统消息、备注映射）
 
-样例输入在 `examples/`：`couple-export.json`、`couple-notes.html`、`couple-context.json`、`group-export.json`、`group-notes.html`，以及关键词文件；`examples/build_examples.py` 是生成这些虚构数据的脚本。
+样例输入在 `examples/`：`couple-export.json`、`couple-notes.html`、`couple-context.json`、`couple-keywords.json`、`group-export.json`、`group-notes.html`、`biggroup-export.json`、`biggroup-notes.html`、`biggroup-rename.json`。`examples/build_examples.py` 生成这些虚构数据并把 9 份样例渲染进 `examples/out/`（命令行入口不允许把报告写进仓库，所以它直接调用渲染函数；写进仓库的只有虚构数据）。
 
 ## 隐私
 
@@ -203,9 +217,9 @@ py -3 -m unittest discover -s tests -q
 ## 开发与自检
 
 ```bash
-python3 -m unittest discover -s tests -q   # 30 个测试，全部用合成数据
+python3 -m unittest discover -s tests -q   # 48 个测试，全部用合成数据
 ```
 
-测试覆盖：日期口径（自然日分母、连续天数）、空区间与可选模块、系统提示与拍一拍、上下文对齐、stats 同口径核对、完整性与截断拒绝、无法解析的消息不静默丢弃、notes 清洗与敏感串打码、CSP 与无外链、三种风格互不相同、群聊模板的参与人 / 话题 / 待办 / 原话路由、双人与群聊模板互斥、输出路径守卫。
+测试覆盖：日期口径（自然日分母、连续天数）、空区间与可选模块、系统提示与拍一拍、上下文对齐、stats 同口径核对、完整性与截断拒绝、无法解析的消息不静默丢弃、notes 清洗与敏感串打码、CSP 与无外链、三种风格互不相同、群聊模板的参与人 / 话题 / 共识分歧 / 待办 / 原话路由、备注映射与 `--me`、参与率与发言集中度、短周期热力图范围、双人关键词卡片默认不显示、双人与群聊模板互斥、输出路径守卫、样例无外链资源。
 
 代码布局放在 `scripts/` 就是为了让 `SKILL.md`、`README.md`、`examples/` 平级：仓库本身就是可分发的 skill，agent 读 `SKILL.md`，脚本只作为它调用的工具。
