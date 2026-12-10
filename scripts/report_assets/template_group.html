@@ -1,0 +1,117 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<!--CSP-->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__ · 聊天月报</title>
+<script>__ECHARTS__</script>
+<style>
+:root{--bg:#fff;--ink:#1f2329;--mut:#8e8e93;--line:#ececf1;--blue:#2f6fdb;--blue-m:#4a86d4;--blue-lt:#e8eefc;--me:#c07f3e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);
+font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:960px;margin:0 auto;padding:36px 24px 60px}
+.topline{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px;gap:12px;flex-wrap:wrap}
+.topline h2{font-size:17px;margin:0;font-weight:700;overflow-wrap:anywhere;min-width:0}
+.topline span{color:var(--mut);font-size:13px}
+.sub{color:var(--mut);font-size:13px;margin:0 0 12px;overflow-wrap:anywhere}
+.statsbar{display:flex;border:1px solid var(--line);border-radius:16px;padding:20px 8px;margin:0 0 36px}
+.statsbar>div{flex:1;text-align:center;min-width:0}
+.statsbar>div+div{border-left:1px solid var(--line)}
+.statsbar b{display:block;font-size:22px;font-weight:600;white-space:nowrap}
+.statsbar span{color:var(--mut);font-size:13px}
+.card{margin:0 0 38px}
+.card h2{font-size:17px;margin:0 0 14px;font-weight:700}
+.chart{width:100%;height:300px}.cal{height:190px;min-width:640px}
+.calendar-scroll{overflow-x:auto}.scroll-hint{display:none}
+.legend{font-size:12px;color:var(--mut);display:flex;gap:6px;align-items:center;margin-top:8px}
+.sq{display:inline-block;width:11px;height:11px;border-radius:3px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:44px}
+.kv{display:flex;justify-content:space-between;padding:9px 0;font-size:15px;border-bottom:1px solid var(--line);gap:12px}
+.kv span:first-child{color:var(--mut)}.kv b{text-align:right;flex-shrink:0;font-weight:500}
+.kv,.topic{overflow-wrap:anywhere}
+.part{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:14.5px;border-bottom:1px solid var(--line)}
+.part .p-name{flex:0 0 34%;min-width:0;overflow-wrap:anywhere}
+.part .p-bar{flex:1 1 auto;height:8px;border-radius:6px;background:var(--blue-lt);overflow:hidden}
+.part .p-bar i{display:block;height:100%;border-radius:6px;background:var(--blue-m)}
+.part .p-num{flex:0 0 76px;text-align:right;font-variant-numeric:tabular-nums}
+.part .p-num em{font-style:normal;color:var(--mut);font-size:12px;margin-left:6px}
+.topic{display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:15px;border-bottom:1px solid var(--line)}
+.topic .t-ic{display:inline-flex;width:26px;height:26px;border-radius:8px;background:var(--blue-lt);
+color:var(--blue);align-items:center;justify-content:center;font-size:13px;font-weight:700;margin-right:10px}
+.topic span:last-child{color:var(--mut);font-size:14px}
+.notes{overflow-wrap:anywhere}
+.notes h3{margin:18px 0 6px;font-size:16px}.notes h3:first-child{margin-top:0}
+.notes p,.notes li{font-size:14.5px;line-height:1.85;margin:6px 0;color:#3a3a3c}.notes ul{margin:6px 0;padding-left:20px}
+.notes h4{margin:14px 0 4px;font-size:14.5px}
+.notes blockquote{margin:10px 0;padding:10px 14px;background:var(--blue-lt);border-left:3px solid var(--blue);border-radius:0 10px 10px 0;font-size:13.5px;line-height:1.8;color:#3a3a3c}
+.notes blockquote b,.notes blockquote strong{color:var(--blue)}
+.notes blockquote:last-child{margin-bottom:0}
+.todo{padding-left:2px}
+.warn{color:var(--mut);font-size:13px;line-height:1.8;border-top:1px solid var(--line);padding-top:14px}
+footer{color:#c7c7cc;font-size:12px;text-align:center;margin-top:36px}
+@media(max-width:640px){
+ .grid2{grid-template-columns:1fr;gap:32px}
+ .statsbar{flex-wrap:wrap}.statsbar>div{flex:1 1 30%}
+ .scroll-hint{display:inline}
+ .part .p-name{flex:0 0 40%}
+ .part .p-num{flex:0 0 66px}
+}
+</style>
+__STYLE__
+</head><body><div class="wrap">
+<div class="topline"><h2>__TITLE__ · 群聊月报</h2><span>__RANGE__</span></div>
+<p class="sub">__STATUS__</p>
+<div class="statsbar">
+<div><b>__N__</b><span>总消息</span></div>
+<div><b>__PEOPLE__</b><span>发言人</span></div>
+<div><b>__ACTIVE__</b><span>活跃天数</span></div>
+<div><b>__PEAK__</b><span>单日峰值 · __PEAKDAY__</span></div>
+<div><b>__AVG__</b><span>日均消息</span></div>
+</div>
+<div class="card"><h2>群活跃热力图</h2><p class="sub">__CTXCAP__ · 颜色越深聊得越多，悬停看人数</p>
+<div class="calendar-scroll"><div id="g_cal" class="chart cal"></div></div>
+<div class="legend"><span>少</span><i class="sq" style="background:__HEATA__"></i><i class="sq" style="background:__HEATB__"></i><i class="sq" style="background:__HEATC__"></i><i class="sq" style="background:__HEATD__"></i><span>多</span><span class="scroll-hint"> · 可横向滑动查看全年</span></div></div>
+<div class="card"><div class="grid2">
+<div><h2>参与人</h2>
+<p class="sub">按本期发言条数排序，长条为相对最高者的比例</p>
+__PARTS__
+<div class="kv"><span>深夜消息（23–7 点）</span><b>__MIDNIGHT__</b></div>
+<div class="kv"><span>本期发言 ≤2 条的人</span><b>__QUIET__ 位</b></div>
+</div>
+<div><h2>群内时段</h2><p class="sub">全群消息在 24 小时中的分布</p><div id="g_hour" class="chart"></div></div>
+</div></div>
+<div class="card"><h2>话题板块</h2><p class="sub">上半是选定关键词命中，下半是解读里按话题写的内容</p>
+__TOPICS__
+<div class="notes">__TOPICNOTES__</div></div>
+<div class="card"><h2>待办与结论</h2><p class="sub">只写群里真的说定的事；未核实的猜测不要写成结论</p>
+<div class="notes todo">__TODO__</div></div>
+<div class="card"><h2>值得回看的原话</h2><p class="sub">原话请回原文核对，避免断章取义</p>
+<div class="notes">__QUOTES__</div></div>
+<div class="warn">方法与局限：按导出中的消息类型标记统计（__TYPES__）；语音未听、图片未看、合并转发未展开。关键词统计只命中文本消息，可重叠，不代表重要性。发言人按导出里的显示名归并，改名或重名会分开计数。完整性未核对时，零值仅表示导出中未见消息。敏感内容已按规则遮盖，解读仍需人工复核。本文件仅供本地回看。</div>
+<footer>—— 群聊月报 · 样板模板 ——</footer>
+</div><script>
+const CTX=__CTX__,HOUR=__HOUR__;
+const SCREEN={heat:__HEATJS__,ink:"__INKCOLOR__",axis:"__AXISCOLOR__",grid:"__GRIDCOLOR__",cell:"__CELLBORDER__",you:"__YOUCOLOR__"};
+const PRINT={heat:__PRINTHEATJS__,ink:"__PRINTINK__",axis:"__PRINTAXIS__",grid:"__PRINTGRID__",cell:"#ffffff",you:"__PRINTYOUCOLOR__"};
+const chart=id=>echarts.getInstanceByDom(document.getElementById(id))||echarts.init(document.getElementById(id));
+const HH=[...Array(24).keys()].map(h=>h+"时");
+function draw(c){
+chart("g_cal").setOption({animation:false,textStyle:{color:c.ink},
+tooltip:{trigger:"item",renderMode:"richText",formatter:p=>`${p.value[0]}\n共 ${p.value[1]} 条 · 参与 ${p.value[2]} 人`},
+visualMap:{show:false,dimension:1,min:0,max:Math.max(...CTX.map(d=>d[1]))||1,
+inRange:{color:c.heat}},
+calendar:{range:[CTX[0][0],CTX[CTX.length-1][0]],cellSize:[16,14],top:34,left:56,right:20,
+dayLabel:{firstDay:1,nameMap:["日","一","二","三","四","五","六"]},
+monthLabel:{nameMap:"cn"},splitLine:{lineStyle:{color:c.cell,width:3}},
+itemStyle:{borderWidth:1,borderColor:c.cell,borderRadius:2}},
+series:[{type:"heatmap",coordinateSystem:"calendar",data:CTX,
+dimensions:["day","total","people"],encode:{value:1,tooltip:[0,1,2]}}]},true);
+chart("g_hour").setOption({animation:false,textStyle:{color:c.ink},tooltip:{trigger:"axis",renderMode:"richText"},
+xAxis:{type:"category",data:HH,axisLine:{lineStyle:{color:c.axis}},axisLabel:{interval:3}},
+yAxis:{type:"value",splitLine:{lineStyle:{color:c.grid}}},
+series:[{name:"群消息",type:"bar",data:HOUR,barMaxWidth:14,
+itemStyle:{color:c.you,borderRadius:[4,4,0,0]}}]},true);
+}
+draw(SCREEN);
+addEventListener("afterprint",()=>draw(SCREEN));
+addEventListener("beforeprint",()=>draw(PRINT));
+addEventListener("resize",()=>["g_cal","g_hour"].forEach(id=>{const i=echarts.getInstanceByDom(document.getElementById(id));if(i)i.resize();}));
+</script></body></html>
