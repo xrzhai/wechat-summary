@@ -4,7 +4,7 @@
 <title>__TITLE__ · 聊天月报</title>
 <script>__ECHARTS__</script>
 <style>
-:root{--bg:#fff;--ink:#1f2329;--mut:#8e8e93;--line:#ececf1;--blue:#2f6fdb;--blue-m:#4a86d4;--blue-lt:#e8eefc;--me:#c07f3e}
+:root{--bg:#fff;--ink:#1f2329;--mut:#8e8e93;--line:#ececf1;--blue:#2f6fdb;--blue-m:#4a86d4;--blue-lt:#e8eefc;--me:#c07f3e;--mark:#fff1b8;--mark-ink:#1f2329}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);
 font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
 .wrap{max-width:960px;margin:0 auto;padding:36px 24px 60px}
@@ -23,6 +23,7 @@ font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
 .legend{font-size:12px;color:var(--mut);display:flex;gap:6px;align-items:center;margin-top:8px}
 .sq{display:inline-block;width:11px;height:11px;border-radius:3px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:44px}
+.grid2.solo{grid-template-columns:1fr}
 .kv{display:flex;justify-content:space-between;padding:9px 0;font-size:15px;border-bottom:1px solid var(--line)}
 .kv span:first-child{color:var(--mut)}.kv{gap:12px}.kv b{text-align:right;flex-shrink:0}.notes{overflow-wrap:anywhere}.topline{gap:12px;flex-wrap:wrap}.topline h2{overflow-wrap:anywhere;min-width:0}.sub{overflow-wrap:anywhere}
 .kv b{font-weight:500}
@@ -43,6 +44,7 @@ ul.tl li span{display:block;color:var(--mut);font-size:13px;margin-top:2px}
 .notes h4{margin:14px 0 4px;font-size:14.5px}
 .notes blockquote{margin:10px 0;padding:10px 14px;background:var(--blue-lt);border-left:3px solid var(--blue);border-radius:0 10px 10px 0;font-size:13.5px;line-height:1.8;color:#3a3a3c}
 .notes blockquote b,.notes blockquote strong{color:var(--blue)}
+mark{background:var(--mark);color:var(--mark-ink);padding:1px 4px;border-radius:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .warn{color:var(--mut);font-size:13px;line-height:1.8;border-top:1px solid var(--line);padding-top:14px}
 footer{color:#c7c7cc;font-size:12px;text-align:center;margin-top:36px}
 @media(max-width:640px){.grid2{grid-template-columns:1fr}.statsbar{flex-wrap:wrap}.statsbar>div{flex:1 1 30%}.scroll-hint{display:inline}}
@@ -61,7 +63,7 @@ __STYLE__
 <div class="card"><h2>聊天热力图</h2><p class="sub">__CTXCAP__ · 颜色越深聊得越多，悬停看两人分布</p>
 <div class="calendar-scroll"><div id="c_cal" class="chart cal"></div></div>
 <div class="legend"><span>少</span><i class="sq" style="background:__HEATA__"></i><i class="sq" style="background:__HEATB__"></i><i class="sq" style="background:__HEATC__"></i><i class="sq" style="background:__HEATD__"></i><span>多</span><span class="scroll-hint"> · 可横向滑动查看全年</span></div></div>
-<div class="card"><div class="grid2">
+<div class="card"><div class="grid2__KWGRID__">
 <div><h2>聊天洞察</h2>
 <div class="kv"><span>发言条数（对方 : 我）</span><b>__RATIO__</b></div>
 <div class="kv"><span>引用回复（我 : 对方）</span><b>__QUOTE__</b></div>
@@ -70,21 +72,24 @@ __OPTIONAL__
 <div class="kv"><span>深夜消息（23–7 点）</span><b>__NIGHT__</b></div>
 
 </div>
-<div><h2>选定关键词</h2>__TOPICS__</div>
+__KWCARD__
 </div></div>
 <div class="card"><h2>昼夜心电图</h2><p class="sub">双方消息在 24 小时中的发送分布（系统提示另计）</p><div id="c_ecg" class="chart"></div></div>
 <div class="card"><h2>聊天高峰日</h2><p class="sub">按单日条数选 Top5，按日期展示</p><ul class="tl">__TL__</ul></div>
 <div class="card"><h2>本月解读</h2><div class="notes">__NOTES__</div></div>
-<div class="warn">方法与局限：按导出中的消息类型标记统计（__TYPES__）；语音未听、图片未看、合并转发未展开。关键词统计已去除引用内容，按消息命中，可重叠，不代表重要性。完整性未核对时，零值仅表示导出中未见消息。连续天数截至本期截止日。敏感内容已按规则遮盖，解读仍需人工复核。本文件仅供本地回看。</div>
+<div class="warn">方法与局限：按导出中的消息类型标记统计（__TYPES__）；语音未听、图片未看、合并转发未展开。关键词统计已去除引用内容，按消息命中，可重叠，不代表重要性；只有传了 --keywords 才显示关键词卡片。完整性未核对时，零值仅表示导出中未见消息。连续天数截至本期截止日。敏感内容已按规则遮盖，解读仍需人工复核。本文件仅供本地回看。</div>
 <footer>—— 聊天月报 · 模板 v3.1 ——</footer>
 </div><script>
 const HME=__HME__,HYOU=__HYOU__,CTX=__CTX__,YOUNAME=__YOU__;
-const SCREEN={heat:__HEATJS__,ink:"__INKCOLOR__",axis:"__AXISCOLOR__",grid:"__GRIDCOLOR__",me:"__MECOLOR__",you:"__YOUCOLOR__",meArea:"__MEAREA__",youArea:"__YOUAREA__"};
-const PRINT={heat:__PRINTHEATJS__,ink:"__PRINTINK__",axis:"__PRINTAXIS__",grid:"__PRINTGRID__",me:"__PRINTMECOLOR__",you:"__PRINTYOUCOLOR__",meArea:"__PRINTMEAREA__",youArea:"__PRINTYOUAREA__"};
+const SCREEN={heat:__HEATJS__,ink:"__INKCOLOR__",axis:"__AXISCOLOR__",grid:"__GRIDCOLOR__",me:"__MECOLOR__",you:"__YOUCOLOR__",meArea:"__MEAREA__",youArea:"__YOUAREA__",bg:"transparent"};
+const PRINT={heat:__PRINTHEATJS__,ink:"__PRINTINK__",axis:"__PRINTAXIS__",grid:"__PRINTGRID__",me:"__PRINTMECOLOR__",you:"__PRINTYOUCOLOR__",meArea:"__PRINTMEAREA__",youArea:"__PRINTYOUAREA__",bg:"#ffffff"};
 const chart=id=>echarts.getInstanceByDom(document.getElementById(id))||echarts.init(document.getElementById(id));
+const IDS=["c_cal","c_ecg"];
 const HH=[...Array(24).keys()].map(h=>h+"时");
 function draw(c){
-chart("c_cal").setOption({animation:false,textStyle:{color:c.ink},
+// 打印时版面宽度会变（@media print），先让画布跟上容器，再换调色板。
+IDS.forEach(id=>chart(id).resize());
+chart("c_cal").setOption({animation:false,textStyle:{color:c.ink},backgroundColor:c.bg,
 tooltip:{trigger:"item",renderMode:"richText",formatter:p=>`${p.value[0]}\n共 ${p.value[1]} 条（我 ${p.value[2]} · ${YOUNAME} ${p.value[3]} · 系统 ${p.value[4]}）`},
 visualMap:{show:false,dimension:1,min:0,max:Math.max(...CTX.map(d=>d[1]))||1,
 inRange:{color:c.heat}},
@@ -94,7 +99,7 @@ monthLabel:{nameMap:"cn"},splitLine:{lineStyle:{color:c.axis,width:4}},
 itemStyle:{borderWidth:0,borderRadius:3}},
 series:[{type:"heatmap",coordinateSystem:"calendar",data:CTX,
 dimensions:["day","total","me","you","system"],encode:{value:1,tooltip:[0,1,2,3,4]}}]},true);
-chart("c_ecg").setOption({animation:false,textStyle:{color:c.ink},tooltip:{trigger:"axis",renderMode:"richText"},legend:{top:0},
+chart("c_ecg").setOption({animation:false,textStyle:{color:c.ink},backgroundColor:c.bg,tooltip:{trigger:"axis",renderMode:"richText"},legend:{top:0},
 xAxis:{type:"category",data:HH,axisLine:{lineStyle:{color:c.axis}}},
 yAxis:{type:"value",splitLine:{lineStyle:{color:c.grid}}},
 series:[{name:"我",type:"line",data:HME,smooth:.4,symbol:"none",itemStyle:{color:c.me},lineStyle:{width:2.5,color:c.me},
@@ -105,5 +110,5 @@ areaStyle:{color:c.youArea}}]},true);
 draw(SCREEN);
 addEventListener("afterprint",()=>draw(SCREEN));
 addEventListener("beforeprint",()=>draw(PRINT));
-addEventListener("resize",()=>["c_cal","c_ecg"].forEach(id=>{const i=echarts.getInstanceByDom(document.getElementById(id));if(i)i.resize();}));
+addEventListener("resize",()=>IDS.forEach(id=>{const i=echarts.getInstanceByDom(document.getElementById(id));if(i)i.resize();}));
 </script></body></html>

@@ -4,8 +4,11 @@ Every name, book, place and event below is invented. No real chat data is read.
 """
 import json
 from pathlib import Path
+import random
+import sys
 
 OUT = Path(__file__).resolve().parent
+ROOT = OUT.parent
 
 COUPLE = [
     '[2026-09-01 08:12] 我: 早上好，昨晚那盆绿萝我挪到窗边了',
@@ -250,19 +253,271 @@ GROUP_NOTES = """<h3>概览补充</h3>
 """
 
 COUPLE_KEYWORDS = ['面试', '水族箱', '论文', '露营', '河边', '绿萝', '相机', '工作']
-GROUP_KEYWORDS = ['书目', '场地', '预算', '椅子', '排期', '报名', '领读', '分享']
+
+# ---- 大群虚构样例：60 位发言人、10 天、三千条左右，含拍一拍 / 系统消息 / 备注映射 ----
+# 全部名字、群名、指数名、金额都是编的；不出现真实人名、公司、手机号、链接。
+
+BIG_MEMBERS = [
+    '阿树', '小满', '北岸', '青柠', '豆包', '麦芽', '山雀', '松果', '云朵', '石榴',
+    '飞鱼', '白露', '冬至', '夏至', '惊蛰', '谷雨', '霜降', '小雪', '大雪', '芒种',
+    '竹马', '纸鸢', '风筝', '灯笼', '铜壶', '铁匠', '木匠', '园丁', '渔夫', '猎人',
+    '棋手', '琴师', '鼓手', '歌手', '画师', '诗人', '旅人', '归人', '过客', '守夜',
+    '早班', '晚班', '夜航', '远帆', '逆风', '顺风', '晴空', '阴天', '雷雨', '彩虹',
+    '极光', '潮汐', '礁石', '沙丘', '绿洲', '荒原', '雪线', '山脊', '河谷', '湖畔',
+]
+
+# 导出里这些人显示的是备注（上游 remark 优先），报告要外发，所以配一份 rename 映射到群昵称。
+# 最后一位没有群昵称，上游回退到 username，所以映射里把它写成一个可读的名字。
+BIG_REMARKS = {
+    '阿树': '老同学 阿树',
+    '小满': '骑行队 小满',
+    '北岸': '公司同事 北岸',
+    '青柠': '读书会 青柠',
+    '豆包': '邻居 豆包',
+    '麦芽': '球友 麦芽',
+    '山雀': '老家的 山雀',
+    '松果': 'wxid_syn7q2m',
+}
+
+BIG_DAYS = [f'2026-12-{d:02d}' for d in range(1, 11)]
+BIG_VOLUME = [236, 258, 274, 512, 331, 296, 288, 305, 342, 318]
+BIG_HOURS = [2, 1, 1, 1, 1, 2, 3, 5, 9, 14, 16, 13, 10, 11, 14, 13, 10, 9, 11, 14, 17, 15, 11, 5]
+
+BIG_TOPICS = {
+    '行情': [
+        '北岸指数今天又跌了 {a} 个点，群里一片叹气',
+        '恐惧贪婪指数跌到 {b}，按历史看这个位置定投胜率不低',
+        '这波下跌不慌，子弹分批打',
+        '有人统计过 {e} 年以上的定投，穿越牛熊后年化大概 {f}%',
+        '今天这根大阴线把上周的涨幅全吃回去了',
+        '别问底在哪，问就是不知道',
+        '我今天又补了 {a} 份，先记一笔',
+        '行情软件崩了一次，我以为我看错了',
+        '跌到这个位置，再跌我就把年终奖也投进去',
+        '有人算过这一轮的成交量的变化吗',
+    ],
+    '政策': [
+        '听说下个月房贷利率要再调一次，有人有内部消息吗',
+        '我打电话问了银行，说细则还没出',
+        '存量房贷什么时候能跟着调，群里有人问过吗',
+        '中介说现在办贷款排队要两周',
+        '政策这事只能等落地，猜也没用',
+        '我算了下，提前还贷的性价比又变了',
+        '有人知道公积金那部分怎么算吗',
+    ],
+    '工具': [
+        '定投表格我做了个新版本，加了最大回撤那一列',
+        '表格发群里了，自取，我没设密码',
+        '有人用记账软件统计过全年支出吗，求推荐',
+        '我把每月 {e} 号设成自动扣款，省得忘',
+        '表格里那列年化我用简单收益率算的，别当标准',
+        '求一个能导出表格的记账工具',
+    ],
+    '职业': [
+        '去香港卖保险这个选择我纠结半年了',
+        '转行这事最怕的是收入断档',
+        '我认识个人去年转的，今年收入翻了一倍',
+        '保险经纪和保险代理差在哪，有人讲讲吗',
+        '要不要先考个证再说',
+        '说实话我更在意能不能自己安排时间',
+        '有人算过转行后前两年的现金流吗',
+    ],
+    '黄金': [
+        '黄金这波涨得太快，追不追',
+        '我手里 {a} 克，成本 {d}，现在这个价不想动',
+        '黄金没有现金流，配置比例我控制在 {c}% 以内',
+        '有人买的是积存金还是实物，差别大吗',
+        '实物金条放家里我总怕丢',
+        '这一轮和过去不一样的地方在于央行也在买',
+    ],
+    '基金': [
+        '宽基定投我还是坚持每月 {e} 号扣款',
+        '指数基金费率又降了，长期看是好事',
+        '我看了下持仓，前十大全是权重股',
+        '增强指数和纯被动，长期差别大不大',
+        '定投最怕的是中途停掉',
+        '我的定投计划写进表格了，十年起步',
+    ],
+    '保险': [
+        '家庭保障清单我整理了四份保单，医疗加重疾加意外加定寿',
+        '医疗险续保条件要看清楚，别只看价格',
+        '重疾险保额我按 {d} 算的，够不够',
+        '有人买过消费型重疾吗，聊聊体验',
+        '保单整理表我发群文件了',
+        '给孩子买保险我建议先保大人',
+    ],
+    '税率': [
+        '年终奖单独计税和并入综合所得，差额我算了下大概 {a} 块',
+        '今年专项附加扣除记得确认，别漏了',
+        '汇算清缴退的钱我准备直接投进去',
+        '有人试过把年终奖分摊到每月发吗',
+        '税率这事先按最坏情况预留',
+    ],
+    '闲聊': [
+        '今天群里怎么这么安静',
+        '我先去接孩子，回来再看',
+        '刚才那条消息我撤回重发了',
+        '周末有人去爬山吗',
+        '咖啡喝多了，睡不着',
+        '手机快没电了，先撤',
+        '哈哈哈这个表情太像你了',
+        '刚才在开会，没看到',
+        '有人一起拼单买咖啡豆吗',
+    ],
+}
+
+BIG_TOPIC_WEIGHTS = [('行情', 22), ('政策', 12), ('工具', 8), ('职业', 10), ('黄金', 12),
+                     ('基金', 14), ('保险', 10), ('税率', 8), ('闲聊', 14)]
+
+BIG_NON_TEXT = [
+    '[图片]', '[语音]', '[表情]', '[动画表情]', '[链接] 群文件：十二月定投表格',
+    '[文件] 保单清单.pdf', '[小程序] 记账小程序', '[合并转发] 聊天记录', '[位置]', '[通话] 通话时长 03:12',
+]
+
+# notes 里引用的原话与高亮数字，都出自这几条固定消息（生成时逐字插入，不靠随机拼）。
+BIG_ANCHORS = [
+    ('2026-12-02 09:30', '豆包', '定投表格我做了个新版本，加了最大回撤那一列'),
+    ('2026-12-03 12:05', '霜降', '年终奖单独计税和并入综合所得，差额我算了下大概 1200 块'),
+    ('2026-12-04 10:12', '北岸', '我按 20% 回撤对应 32000 点位算了一版，仅供参考'),
+    ('2026-12-04 10:40', '阿树', '跌到这个位置，再跌我就把年终奖也投进去'),
+    ('2026-12-05 19:20', '惊蛰', '家庭保障清单我整理了四份保单，医疗加重疾加意外加定寿'),
+    ('2026-12-06 20:15', '小满', '如果利率真下调 15 个基点，月供能少 20 块'),
+    ('2026-12-08 21:05', '松果', '说实话我更在意能不能自己安排时间'),
+    ('2026-12-09 22:40', '白露', '黄金没有现金流，配置比例我控制在 10% 以内'),
+]
+
+# 上游格式：没有发送人的「拍了拍」，生成器必须把它当系统提示，而不是报错或丢弃。
+BIG_PATS = [
+    '[2026-12-02 16:12] [链接/文件] "阿树" 拍了拍 "小满" relax👻',
+    '[2026-12-04 21:40] [链接/文件] "北岸" 拍了拍 "麦芽" 的肩膀',
+    '[2026-12-07 09:05] [链接/文件] 提醒: "青柠" 拍了拍 "豆包"',
+    '[2026-12-09 22:31] [链接/文件] "山雀" 拍了拍 "松果" relax👻',
+]
+
+BIG_SYSTEM = [
+    '[2026-12-01 09:00] [系统] <sysmsg>群主邀请"松果"加入了群聊</sysmsg>',
+    '[2026-12-03 12:30] [系统] <sysmsg>北岸撤回了一条消息</sysmsg>',
+    '[2026-12-05 20:10] [系统] <sysmsg>你撤回了一条消息</sysmsg>',
+    '[2026-12-08 08:40] [系统] <sysmsg>群公告已更新</sysmsg>',
+]
+
+BIG_MEMBER_COUNT = 96
 
 
-def meta(messages, group=False, chat=''):
+def _fill(rng, text):
+    values = {
+        'a': rng.choice([3, 5, 8, 12, 15, 20, 25, 30, 40, 1200]),
+        'b': rng.randint(5, 25),
+        'c': rng.choice([5, 10, 15, 20, 25, 30]),
+        'd': rng.choice([3000, 5000, 8000, 12000, 20000, 32000]),
+        'e': rng.choice([5, 10, 15, 20, 25]),
+        'f': rng.choice([4, 5, 6, 7, 8]),
+    }
+    return text.format(**values)
+
+
+def build_big_group():
+    rng = random.Random(20261201)
+    weights = [1 / ((i + 4) ** 1.1) for i in range(len(BIG_MEMBERS))]
+    topics = [name for name, _ in BIG_TOPIC_WEIGHTS]
+    topic_weights = [w for _, w in BIG_TOPIC_WEIGHTS]
+    export_name = {nick: BIG_REMARKS.get(nick, nick) for nick in BIG_MEMBERS}
+    rows = []
+    for day, volume in zip(BIG_DAYS, BIG_VOLUME):
+        for _ in range(volume):
+            hour = rng.choices(range(24), weights=BIG_HOURS)[0]
+            minute = rng.randint(0, 59)
+            nick = rng.choices(BIG_MEMBERS, weights=weights)[0]
+            if rng.random() < 0.06:
+                body = rng.choice(BIG_NON_TEXT)
+            else:
+                topic = rng.choices(topics, weights=topic_weights)[0]
+                body = _fill(rng, rng.choice(BIG_TOPICS[topic]))
+                if rng.random() < 0.08:
+                    other = rng.choices(BIG_MEMBERS, weights=weights)[0]
+                    body += f'\n  ↳ 回复 {export_name[other]}: {_fill(rng, rng.choice(BIG_TOPICS[topic]))}'
+            rows.append((f'{day} {hour:02d}:{minute:02d}', f'[{day} {hour:02d}:{minute:02d}] {export_name[nick]}: {body}'))
+    for stamp, nick, text in BIG_ANCHORS:
+        rows.append((stamp, f'[{stamp}] {export_name[nick]}: {text}'))
+    for line in BIG_PATS + BIG_SYSTEM:
+        rows.append((line[1:17], line))
+    rows.sort(key=lambda item: item[0])
+    return [line for _, line in rows]
+
+
+BIG_NOTES = """<h3>概览补充</h3>
+<p>十天里群里主要围着两件事：<mark>降息预期</mark>带出来的仓位讨论，和年底的保单、税率盘点。12-04 的消息量接近其他日子的两倍，起因是有人贴了一版「按回撤算点位」的推演，随后变成全群辩论。</p>
+<h3>行情｜降息预期</h3>
+<p><strong>多数人认为这一轮降息预期已经被价格消化，追高的性价比不高。</strong></p>
+<p>讨论集中在「子弹分批打」和「别猜底」两条线上。有人给出<mark>按 20% 回撤对应 32000 点位</mark>的推演，被反复引用；也有人提醒这只是历史统计，不是预测。</p>
+<p>主要发言人：阿树、北岸、麦芽</p>
+<h3>政策｜房贷利率</h3>
+<p><strong>细则没落地之前，群里一致认为先不提前还贷。</strong></p>
+<p>有人打电话问过银行，答复是「细则还没出」。提前还贷的性价比被重新算了一遍，结论是先等政策落地再说。</p>
+<p>主要发言人：小满、青柠</p>
+<h3>工具｜定投表格</h3>
+<p><strong>新版本的定投表格加了「最大回撤」一列，群里已经有人用上了。</strong></p>
+<p>表格由群友自发维护，<mark>每月 10 号自动扣款</mark>是大家抄得最多的一条设置。年化那一列用的是简单收益率，群里提醒不要当成标准口径。</p>
+<p>主要发言人：豆包、山雀</p>
+<h3>职业｜转行做保险经纪</h3>
+<p><strong>支持的人看重时间自由，反对的人担心收入断档。</strong></p>
+<p>这条线最后没有结论，留在下面的分歧卡里。</p>
+<p>主要发言人：松果、飞鱼</p>
+<h3>黄金｜要不要追</h3>
+<p><strong>共识是控制比例，不追高。</strong></p>
+<p>几位持仓的人都说这个价位不动；没买的人则在问积存金和实物的差别。</p>
+<p>主要发言人：白露、冬至</p>
+<h3>保险｜家庭保障清单</h3>
+<p><strong>先保大人再保孩子，是这十天里少数没有争议的结论。</strong></p>
+<p>有人把四份保单整理成清单发到群文件，医疗险的续保条件被反复提醒要看清。</p>
+<p>主要发言人：惊蛰、谷雨</p>
+<h3>税率｜年终奖计税</h3>
+<p><strong>单独计税和并入综合所得的差额，群里按各自情况算过，结论是因人而异。</strong></p>
+<p>专项附加扣除的确认提醒被转发了几次。</p>
+<p>主要发言人：霜降、小雪</p>
+<h3>共识：定投不停、子弹分批</h3>
+<p>下跌那几天没有人主张停掉定投；「子弹分批打」被反复提到，<mark>十年起步</mark>是多数人给自己定的期限。</p>
+<h3>共识：保单和扣税先盘点再动手</h3>
+<p>保单清单和专项附加扣除都有人整理成表格，群里同意先把这两件事盘点清楚，再决定要不要加保或调整定投金额。</p>
+<h3>分歧：黄金追不追</h3>
+<p>一方认为黄金没有现金流、只能控制比例；另一方认为这一轮和过去不同，配置一点实物不算追高。两天里来回十几条，最后谁也没说服谁。</p>
+<h3>分歧：要不要转行做保险经纪</h3>
+<p>一方看重时间自由和收入上限，另一方担心收入断档和考证成本。提到「有人去年转行今年收入翻倍」的说法，群里提醒这是个案。</p>
+<h3>待办</h3>
+<ul>
+<li>豆包：把定投表格新版本（含最大回撤列）发到群文件。</li>
+<li>惊蛰：把四份保单的清单整理完发群里。</li>
+<li>霜降：提醒大家确认专项附加扣除。</li>
+<li>小满：政策细则落地后，在群里同步一次房贷利率的变化。</li>
+</ul>
+<h3>结论</h3>
+<ul>
+<li>定投不停，扣款日统一设在每月 10 号。</li>
+<li>黄金配置比例控制在 10% 以内，不追高。</li>
+<li>提前还贷先等房贷利率细则落地。</li>
+<li>转行做保险经纪这件事，本期没有结论。</li>
+</ul>
+<h3>值得回看的原话</h3>
+<blockquote><b>北岸</b>：我按 20% 回撤对应 32000 点位算了一版，仅供参考。</blockquote>
+<blockquote><b>阿树</b>：跌到这个位置，再跌我就把年终奖也投进去。</blockquote>
+<blockquote><b>小满</b>：如果利率真下调 15 个基点，月供能少 20 块。</blockquote>
+<blockquote><b>松果</b>：说实话我更在意能不能自己安排时间。</blockquote>
+<blockquote><b>豆包</b>：定投表格我做了个新版本，加了最大回撤那一列。</blockquote>
+"""
+
+BIG_RENAME = {export: nick for nick, export in BIG_REMARKS.items()}
+
+
+def meta(messages, group=False, chat='', username=None, start='2026-09-01', end='2026-09-30', limit=1000):
     return {
         'chat': chat,
-        'username': 'synthetic-demo@chatroom' if group else 'synthetic-demo',
+        'username': username or ('synthetic-demo@chatroom' if group else 'synthetic-demo'),
         'is_group': group,
         'count': len(messages),
         'offset': 0,
-        'limit': 1000,
-        'start_time': '2026-09-01',
-        'end_time': '2026-09-30',
+        'limit': limit,
+        'start_time': start,
+        'end_time': end,
         'type': None,
         'messages': messages,
         'failures': None,
@@ -277,11 +532,51 @@ def write(name, payload):
         path.write_text(payload, encoding='utf-8')
 
 
+BIG = build_big_group()
+
 write('couple-export.json', meta(COUPLE, chat='林小满（虚构）'))
 write('group-export.json', meta(GROUP, group=True, chat='三楼自习室（虚构）'))
 write('couple-context.json', {**meta(COUPLE_CONTEXT, chat='林小满（虚构）'), 'start_time': '2026-01-01', 'end_time': '2026-09-30'})
+write('biggroup-export.json', meta(BIG, group=True, chat='松果理财小组（虚构）', username='synthetic-biggroup@chatroom',
+                                   start=BIG_DAYS[0], end=BIG_DAYS[-1], limit=5000))
 write('couple-notes.html', COUPLE_NOTES)
 write('group-notes.html', GROUP_NOTES)
+write('biggroup-notes.html', BIG_NOTES)
 write('couple-keywords.json', COUPLE_KEYWORDS)
-write('group-keywords.json', GROUP_KEYWORDS)
-print(len(COUPLE), len(GROUP))
+write('biggroup-rename.json', BIG_RENAME)
+
+
+def render_examples():
+    """把虚构样例渲染进 examples/out/。
+
+    命令行入口会拒绝把报告写进仓库（输出路径守卫），所以这里直接调用渲染函数；
+    写进仓库的只有这份虚构数据。
+    """
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    from report_core import parse_args
+    from report_gen import render
+
+    out = OUT / 'out'
+    out.mkdir(exist_ok=True)
+    jobs = [
+        ('couple', '九月 · 两个人的聊天', ['--notes', 'couple-notes.html', '--keywords', 'couple-keywords.json',
+                                        '--ctx', 'couple-context.json', '--me', '我']),
+        ('group', '三楼自习室', ['--notes', 'group-notes.html', '--me', '我']),
+        ('biggroup', '松果理财小组', ['--notes', 'biggroup-notes.html', '--rename', 'biggroup-rename.json',
+                                   '--member-count', str(BIG_MEMBER_COUNT)]),
+    ]
+    for kind, title, extra in jobs:
+        for style in ('default', 'ink', 'paper'):
+            target = out / f'{kind}-{style}.html'
+            flags = []
+            for i in range(0, len(extra), 2):
+                flag, value = extra[i], extra[i + 1]
+                flags += [flag, str(OUT / value) if value.endswith(('.html', '.json')) else value]
+            args = parse_args([str(OUT / f'{kind}-export.json'), title, str(target), '--style', style, *flags])
+            page, _ = render(args)
+            target.write_text(page, encoding='utf-8')
+    return len(jobs) * 3
+
+
+if __name__ == '__main__':
+    print(len(COUPLE), len(GROUP), len(BIG), render_examples())

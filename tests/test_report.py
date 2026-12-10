@@ -37,8 +37,28 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(metrics['types'], {'文本': 1, '语音': 1, '图片': 1})
         self.assertEqual(metrics['top_days'], ['2026-09-01','2026-09-03'])
         self.assertEqual(rep['__NIGHT__'], '1 条')
-        self.assertEqual(metrics['keywords'], [('旅行', 1)])
+        self.assertEqual(metrics['keywords'], [])  # 不传 --keywords 就不算关键词
+        self.assertEqual(rep['__KWCARD__'], '')
         self.assertEqual(metrics['mine']+metrics['other'], metrics['total'])
+
+    def test_keyword_card_only_with_keywords(self):
+        page, _ = render(self.args())
+        self.assertNotIn('选定关键词', page)
+        self.assertIn('grid2 solo', page)
+        kws = self.root/'keywords.json'
+        kws.write_text(json.dumps(['旅行', 'memory'], ensure_ascii=False), encoding='utf-8')
+        args = self.args(['--keywords', str(kws)])
+        rep, metrics = replacements(args)
+        self.assertEqual(metrics['keywords'], [('旅行', 1)])  # memory 只在引用里，不命中
+        self.assertIn('选定关键词', rep['__KWCARD__'])
+        self.assertEqual(rep['__KWGRID__'], '')
+        page, _ = render(args)
+        self.assertIn('选定关键词', page)
+        self.assertNotIn('grid2 solo', page)
+        for bad in ['[]', '{"a":1}', '[""]']:
+            kws.write_text(bad, encoding='utf-8')
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                replacements(self.args(['--keywords', str(kws)]))
 
     def test_empty_period_and_optional_modules(self):
         self.data['messages'] = []
@@ -47,6 +67,10 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(rep['__OPTIONAL__'], '')
         self.assertIn('无消息', rep['__TL__'])
         page, _ = render(self.args())
+        self.assertNotIn('选定关键词', page)
+        kws = self.root/'keywords.json'
+        kws.write_text(json.dumps(['旅行'], ensure_ascii=False), encoding='utf-8')
+        page, _ = render(self.args(['--keywords', str(kws)]))
         self.assertIn('本期无选定关键词命中', page)
 
     def test_no_voice(self):

@@ -13,7 +13,7 @@ from pathlib import Path
 import re
 import sys
 
-from report_core import (js, parse_args, redact, replacements,
+from report_core import (js, notices, parse_args, redact, replacements,
                          group_replacements, report_kind)
 
 ROOT = Path(__file__).resolve().parent
@@ -34,13 +34,13 @@ STYLES = {
                   '#c07f3e', '#4a86d4', 'rgba(192,127,62,.08)', 'rgba(74,134,212,.08)'),
         'css': """
 @media print{
-  :root{--bg:#fff;--ink:#111}
+  :root{--bg:#fff;--ink:#111;--mark:#fff1b8;--mark-ink:#111}
   body{font-size:12px}
   .wrap{max-width:none;padding:0 8mm}
   .card{break-inside:avoid;page-break-inside:avoid;margin-bottom:22px}
   .cal{min-width:0}
   .calendar-scroll{overflow:visible}
-  .statsbar,.notes blockquote{break-inside:avoid}
+  .statsbar,.notes blockquote,ul.peaks li{break-inside:avoid}
   footer{color:#666}
 }
 """,
@@ -55,7 +55,7 @@ STYLES = {
         'print': ('#eff1f4', '#c9d8f2', '#8fb3e8', '#2f6fdb', '#1f2329', '#e5e5ea', '#f2f2f7',
                   '#c07f3e', '#4a86d4', 'rgba(192,127,62,.08)', 'rgba(74,134,212,.08)'),
         'css': """
-:root{--bg:#101318;--ink:#e8ebf2;--mut:#8b93a4;--line:#262b36;--blue:#5aa9ec;--blue-m:#7fbcf0;--blue-lt:#1a2433;--me:#e0a06a}
+:root{--bg:#101318;--ink:#e8ebf2;--mut:#8b93a4;--line:#262b36;--blue:#5aa9ec;--blue-m:#7fbcf0;--blue-lt:#1a2433;--me:#e0a06a;--mark:#4d3a22;--mark-ink:#ffdcae}
 body{background:var(--bg)}
 .statsbar{background:#151a22;border-color:var(--line)}
 .card h2,.topline h2{color:var(--ink)}
@@ -63,6 +63,7 @@ body{background:var(--bg)}
 .notes blockquote{background:#1a2433;border-left-color:#5aa9ec;color:#c6ccda}
 .notes blockquote b,.notes blockquote strong{color:#7fbcf0}
 .notes h3{border-bottom:1px solid var(--line);padding-bottom:6px}
+.notes p.lead{background:#1a2433}
 .topic .t-ic{background:#1a2433;color:#7fbcf0}
 .warn{color:#79808f;border-top-color:#262b36}
 footer{color:#5a6273}
@@ -71,10 +72,11 @@ footer{color:#5a6273}
 .part .p-num em{color:#8b93a4}
 .cal{filter:saturate(.95)}
 @media print{
-  :root{--bg:#fff;--ink:#111;--mut:#666;--line:#ddd;--blue:#2f6fdb;--blue-lt:#eef3fb}
+  :root{--bg:#fff;--ink:#111;--mut:#666;--line:#ddd;--blue:#2f6fdb;--blue-lt:#eef3fb;--mark:#fff1b8;--mark-ink:#111}
   body{background:#fff}
   .notes p,.notes li,.notes h3,.notes h4{color:#222}
   .notes blockquote{background:#eef3fb;color:#222}
+  .notes p.lead{background:#eef3fb}
   .statsbar{background:#fff}
   .legend .sq:nth-of-type(1){background:#eff1f4!important}
   .legend .sq:nth-of-type(2){background:#c9d8f2!important}
@@ -84,6 +86,7 @@ footer{color:#5a6273}
   .card{break-inside:avoid;page-break-inside:avoid;margin-bottom:22px}
   .cal{min-width:0}
   .calendar-scroll{overflow:visible}
+  ul.peaks li{break-inside:avoid}
   footer{color:#666}
 }
 """,
@@ -98,7 +101,7 @@ footer{color:#5a6273}
         'print': ('#f4eee3', '#e2d0b6', '#c49a6f', '#8c5a33', '#2b2620', '#ded3c2', '#ece3d5',
                   '#8c5a33', '#6b7f5e', 'rgba(140,90,51,.10)', 'rgba(107,127,94,.10)'),
         'css': """
-:root{--bg:#fbf7f0;--ink:#2b2620;--mut:#8a7f6f;--line:#e6dccb;--blue:#8c5a33;--blue-m:#6b7f5e;--blue-lt:#f1e8da;--me:#6b7f5e}
+:root{--bg:#fbf7f0;--ink:#2b2620;--mut:#8a7f6f;--line:#e6dccb;--blue:#8c5a33;--blue-m:#6b7f5e;--blue-lt:#f1e8da;--me:#6b7f5e;--mark:#f3e3a2;--mark-ink:#2b2620}
 body{background:var(--bg);font-family:Georgia,"Songti SC","Noto Serif SC","Times New Roman",serif}
 .statsbar{background:#fdfaf4;border-radius:2px;border-color:#e6dccb}
 .statsbar b{font-weight:600}
@@ -109,6 +112,7 @@ body{background:var(--bg);font-family:Georgia,"Songti SC","Noto Serif SC","Times
 .topic .t-ic{border-radius:2px;background:#f1e8da;color:#8c5a33}
 .topic,.kv{border-bottom:1px dotted #d9cdba}
 .notes blockquote{background:#f4ede1;border-left:3px solid #8c5a33;border-radius:0;font-family:Georgia,"Songti SC",serif}
+.notes p.lead{background:#f4ede1;border-radius:0}
 .notes p,.notes li{line-height:1.9;color:#332e27}
 .notes h3{font-family:Georgia,"Songti SC",serif}
 .tl li::before{background:#8c5a33;box-shadow:0 0 0 3px #efe4d3}
@@ -117,13 +121,14 @@ ul.tl::before{background:#e6dccb}
 .part .p-bar i{background:#8c5a33}
 footer{color:#a99c88;font-style:italic}
 @media print{
-  :root{--bg:#fff;--blue:#6b4423;--line:#d8cebd}
+  :root{--bg:#fff;--blue:#6b4423;--line:#d8cebd;--mark:#f6e9b0;--mark-ink:#111}
   body{background:#fff}
   .statsbar{background:#fff}
   .wrap{max-width:none;padding:0 10mm}
   .card{break-inside:avoid;page-break-inside:avoid;margin-bottom:22px}
   .cal{min-width:0}
   .calendar-scroll{overflow:visible}
+  ul.peaks li{break-inside:avoid}
   footer{color:#666}
 }
 """,
@@ -209,8 +214,10 @@ def main():
     args = parse_args()
     try:
         output = Path(args.output).resolve()
-        inputs = [Path(p).resolve() for p in [args.export, args.notes, args.ctx, args.stats, args.keywords] if p]
+        inputs = [Path(p).resolve() for p in [args.export, args.notes, args.ctx, args.stats, args.keywords, args.rename] if p]
         guard_output(output, inputs)
+        for note in notices(report_kind(args.export), args):
+            print(note, file=sys.stderr)
         rendered, _ = render(args)
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(rendered, encoding='utf-8')
