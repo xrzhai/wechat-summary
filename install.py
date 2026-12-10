@@ -91,10 +91,10 @@ def install_into(name: str, skills: Path, mode: str) -> str:
 EXPECTED_COMMANDS = ('sessions', 'history', 'export', 'stats')
 
 
-def probe_cli(cli: str):
+def probe_cli(cli: str, cli_path: str = None):
     """Return (path or None, set of expected read-only commands the binary exposes)."""
-    exe = shutil.which(cli)
-    if not exe:
+    exe = cli_path or shutil.which(cli)
+    if not exe or not Path(exe).is_file():
         return None, set()
     try:
         result = subprocess.run([exe, '--help'], capture_output=True, text=True, timeout=30)
@@ -115,6 +115,7 @@ def main() -> int:
     parser.add_argument('--dir', action='append', default=[], metavar='DIR', help='额外安装到指定 skills 目录，可重复')
     parser.add_argument('--no-detect', action='store_true', help='不自动检测 agent，只用 --dir 指定的目录')
     parser.add_argument('--cli-name', default='wechat-cli', help='上游命令名，默认 wechat-cli')
+    parser.add_argument('--cli-path', default=None, help='上游 wechat-cli 可执行文件的完整路径（不在 PATH 时用）')
     parser.set_defaults(mode='auto')
     args = parser.parse_args()
 
@@ -145,10 +146,10 @@ def main() -> int:
         print('  没有装成任何位置；上面的报错说明了原因。')
 
     print('检查上游数据层：')
-    exe, found = probe_cli(args.cli_name)
+    exe, found = probe_cli(args.cli_name, args.cli_path)
     if exe and len(found) == len(EXPECTED_COMMANDS):
         print(f'  ✓ 已找到 {args.cli_name}（{exe}），读库命令齐全。')
-        print(f'    首次使用先初始化：{args.cli_name} init')
+        print(f'    首次使用先初始化："{exe}" init')
     elif exe:
         print(f'  ! 找到的 {args.cli_name}（{exe}）缺少读库命令：'
               f'{"、".join(sorted(set(EXPECTED_COMMANDS) - found)) or "全部"}')
