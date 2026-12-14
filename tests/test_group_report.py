@@ -357,6 +357,15 @@ class GroupReportTests(unittest.TestCase):
         rep, _ = group_replacements(self.args(['--notes', notes]))
         self.assertNotIn('class="lead"', rep['__TOPICNOTES__'])
 
+    def test_speaker_names_with_entities_are_not_double_escaped(self):
+        notes = self.write('notes-amp.html', '<h3>话题</h3><p>主要发言人：A&B、小&lt;王&gt;</p>')
+        rep, _ = group_replacements(self.args(['--notes', notes]))
+        html = rep['__TOPICNOTES__']
+        self.assertIn('<span class="chip">A&amp;B</span>', html)
+        self.assertIn('<span class="chip">小&lt;王&gt;</span>', html)
+        self.assertNotIn('&amp;amp;', html)
+        self.assertNotIn('&amp;lt;', html)
+
     def test_daily_chart_and_peak_list(self):
         rep, metrics = group_replacements(self.args())
         daily = json.loads(rep['__DAILY__'])

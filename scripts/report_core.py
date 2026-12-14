@@ -424,8 +424,9 @@ SPEAKERS_LINE = re.compile(r'主要发言人\s*[:：]\s*([^<\n]*)')
 
 def _chips(names, tag='div'):
     items = [n for n in re.split(r'[、,，/／\s]+', names) if n]
+    # names 来自清洗后的 notes，& < > 已经是实体；先还原再转义一次，否则会显示成 &amp;
     return (f'<{tag} class="speakers"><span class="sp-k">主要发言人</span>'
-            + ''.join(f'<span class="chip">{H(n)}</span>' for n in items) + f'</{tag}>')
+            + ''.join(f'<span class="chip">{H(html.unescape(n))}</span>' for n in items) + f'</{tag}>')
 
 
 def decorate(body):
