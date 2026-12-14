@@ -202,13 +202,13 @@ py -3 -m unittest discover -s tests -q
 |---|---|---|---|
 | `wechat-cli` 0.2.4 | [freestylefly/wechat-cli](https://github.com/freestylefly/wechat-cli)，npm `@canghe_ai/wechat-cli` | Apache-2.0 | **依赖**：数据层，不打包进本仓库，用户自行安装 |
 | Apache ECharts 5.5.1 | [apache/echarts](https://github.com/apache/echarts) | Apache-2.0 | **内嵌**：`scripts/report_assets/echarts-5.5.1.min.js` 会原样内联进每份报告；许可与 NOTICE 见同目录 |
-| 本仓库的模板与生成器 | 由本项目维护 | 见下方声明（非商用） | 渲染层与总结层 |
+| 本仓库的模板与生成器 | 由本项目维护 | 自写的非商用许可（见 [`LICENSE`](LICENSE)） | 渲染层与总结层 |
 
 许可原文：`scripts/report_assets/ECHARTS-LICENSE.txt`、`scripts/report_assets/ECHARTS-NOTICE.txt`。上游 `wechat-cli` 的 Apache-2.0 许可与版权归原作者；本仓库只通过命令行调用它，不复制其代码。
 
 ## 非商用声明与免责
 
-- 本仓库**仅供个人学习与自用，不允许商业使用**；是否采用开源许可、以什么许可公开，由作者后续决定（当前保留所有权利）。
+- 本仓库依 [`LICENSE`](LICENSE)（自写的非商用许可）发布：允许个人学习、研究、自用，以及修改、fork、分享副本（须保留许可全文和版权声明）；**禁止任何商业用途**，除非事先取得作者书面许可。
 - 聊天记录属于你自己和对话参与者，请只处理**你有权处理**的数据；不要用它抓取、传播他人隐私。
 - 上游 `wechat-cli` 通过读取微信本地数据库工作，可能违反微信用户协议，并受微信版本与平台限制；是否使用、后果由你自行判断和承担。
 - 报告由 Agent 写的 notes + 消息统计拼成，可能有误读；重要结论请回原文核对。语音未听、图片未看、合并转发未展开，这些都会在报告里标注。
